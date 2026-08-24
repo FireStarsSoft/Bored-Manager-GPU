@@ -2,6 +2,19 @@
 
 All notable changes to the GPU module. Versions are independent of the app's.
 
+## 2.3.7
+
+- **The module now lives in its own repository** and is installed rather than
+  shipped: [FireStarsSoft/Bored-Manager-GPU](https://github.com/FireStarsSoft/Bored-Manager-GPU).
+  Bored Manager 0.4.2 is the first release that does not bundle it - get it from
+  Settings → Modules (the official list, `FireStarsSoft/Bored-Manager-GPU`, or the
+  release zip). An install that already has 2.3.6 keeps working untouched
+  across the app update, and updating to 2.3.7 keeps its auto power cap settings and history:
+  nothing about the module's behaviour, manifest ids or stored shapes changed
+  here.
+- README: an Installing section, since the module is no longer in the app
+  download, and a link back to the repository.
+
 ## 2.3.6
 
 - Removed the dead `autoCapStatus` method. The Auto power cap page reads the

@@ -2,6 +2,21 @@
 
 Everything `nvidia-smi` reports, as charts instead of a table, plus the controls that need root.
 
+## Installing
+
+This module is not part of the app download. Install it from **Settings →
+Modules**, by any of:
+
+- **Official list** - pick *GPU* from the list the app ships;
+- **GitHub repo** - `FireStarsSoft/Bored-Manager-GPU`, which installs the
+  latest release;
+- **From file** - the `gpu-<version>.zip` attached to a
+  [release](https://github.com/FireStarsSoft/Bored-Manager-GPU/releases).
+
+It runs on any Bored Manager release, and is enabled as soon as it is
+installed. Source, issues and changelog live in
+[FireStarsSoft/Bored-Manager-GPU](https://github.com/FireStarsSoft/Bored-Manager-GPU).
+
 ## What it adds
 
 | Where | What |
