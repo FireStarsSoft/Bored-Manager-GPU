@@ -13,7 +13,7 @@ Modules**, by any of:
 - **From file** - the `gpu-<version>.zip` attached to a
   [release](https://github.com/FireStarsSoft/Bored-Manager-GPU/releases).
 
-It runs on any Bored Manager release, and is enabled as soon as it is
+It needs Bored Manager **0.4.0** or newer, and is enabled as soon as it is
 installed. Source, issues and changelog live in
 [FireStarsSoft/Bored-Manager-GPU](https://github.com/FireStarsSoft/Bored-Manager-GPU).
 

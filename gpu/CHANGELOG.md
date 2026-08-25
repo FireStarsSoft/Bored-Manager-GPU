@@ -1,6 +1,8 @@
 # Changelog
 
 All notable changes to the GPU module. Versions are independent of the app's.
+From 2.3.5 the module needs Bored Manager **0.4.0**, for the `initialFrom`
+field source on the Auto power cap page.
 
 ## 2.3.7
 
@@ -14,6 +16,11 @@ All notable changes to the GPU module. Versions are independent of the app's.
   here.
 - README: an Installing section, since the module is no longer in the app
   download, and a link back to the repository.
+- `minAppVersion` corrected to **0.4.0**. The manifest said `0.0.1`, which
+  had been true until 2.3.5 put the `initialFrom` field source on the Auto
+  power cap page - a field kind the app only understands from 0.4.0. An
+  older app would have accepted the archive and then refused the page's own
+  spec, which reads as a broken module rather than as a version floor.
 
 ## 2.3.6
 

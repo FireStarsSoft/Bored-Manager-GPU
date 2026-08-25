@@ -23,8 +23,9 @@ You do not need this repository to use the module. In Bored Manager, open
 | GitHub repo | `FireStarsSoft/Bored-Manager-GPU` |
 | Zip URL / file | the `gpu-<version>.zip` attached to a [release](../../releases) |
 
-It runs on any Bored Manager release and is **enabled as soon as it is
-installed**. Bored Manager **0.4.2** is the first app
+It needs Bored Manager **0.4.0** or newer — the Auto power cap page uses the
+`initialFrom` field source, which arrived in 0.4.0 — and is **enabled as soon
+as it is installed**. Bored Manager **0.4.2** is the first app
 release that does not bundle it; an older app already carrying version 2.3.6
 keeps it across the update and can update to 2.3.7 from here without losing its
 auto power cap settings or history.
