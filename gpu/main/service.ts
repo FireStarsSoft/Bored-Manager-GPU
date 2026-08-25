@@ -92,6 +92,21 @@ function num(v: string): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/**
+ * Like `num`, but answers "unknown" rather than "none". nvidia-smi writes
+ * `[N/A]` for a compute process's memory whenever it cannot read it, and 0
+ * there would be a claim that the process is using no VRAM. NaN has no JSON
+ * form, so it reaches the page as null - which every block already renders as
+ * an em dash.
+ */
+function numOrUnknown(v: string): number {
+  const n = parseFloat(v)
+  return Number.isFinite(n) ? n : Number.NaN
+}
+
+/** What nvidia-smi puts in a field it could not fill in. */
+const NOT_KNOWN = /^\[(?:not found|n\/a|unknown|insufficient permissions)\]$/i
+
 export class GpuService {
   history: GpuSnapshot[] = []
   readonly poller: ModulePoller
@@ -520,16 +535,25 @@ export class GpuService {
 
     const processes: GpuProcess[] = []
     for (const line of procsPart.trim().split('\n')) {
-      if (!line.trim() || line.includes('[N/A]')) continue
+      if (!line.trim()) continue
       const f = line.split(',').map((s) => s.trim())
       if (f.length < 4) continue
+      // The pid is the only field that has to be real: it keys the row and it
+      // is what Kill acts on. The other two read `[Not Found]` and `[N/A]`
+      // whenever nvidia-smi cannot see into the process - which is any host
+      // where it runs in a different pid namespace from the workload, so every
+      // containerised one, and WSL. Skipping the row for that reported "No
+      // compute processes are using the GPU" directly above a chart showing
+      // the VRAM those same processes had taken.
+      const pid = num(f[1])
+      if (!Number.isInteger(pid) || pid <= 0) continue
       const gpuIndex = this.uuidToIndex.get(f[0])
       if (gpuIndex === undefined) this.uuidRefreshNeeded = true
       processes.push({
         gpuIndex: gpuIndex ?? 0,
-        pid: num(f[1]),
-        name: f[2],
-        memMiB: num(f[3])
+        pid,
+        name: NOT_KNOWN.test(f[2]) ? 'unknown' : f[2],
+        memMiB: numOrUnknown(f[3])
       })
     }
     return processes

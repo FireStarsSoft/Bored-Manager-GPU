@@ -176,3 +176,61 @@ describe('what a freshly loaded page is seeded with', () => {
     instance.dispose()
   })
 })
+
+/**
+ * nvidia-smi can only fill in a compute process's name and memory when it can
+ * see into the process. Where it cannot - a container, WSL, anywhere it runs
+ * in a different pid namespace from the workload - it answers `[Not Found]`
+ * and `[N/A]`, and the row used to be thrown away whole. The page then said
+ * "No compute processes are using the GPU" directly above its own chart of the
+ * VRAM those processes had taken.
+ */
+describe('a compute process nvidia-smi can only half see', () => {
+  async function processes(procRows: string): Promise<Array<Record<string, unknown>>> {
+    const harness = moduleHarness('gpu', () => ({
+      stdout: `${GPU_ROW}
+===PROCS===
+${procRows}
+===UUID===
+0, GPU-1
+`,
+      stderr: '',
+      code: 0
+    }))
+    const instance = activateGpu(harness.ctx)
+    await harness.ticks[0]()
+    const seeded = instance.snapshots?.() as {
+      snapshot: { processes: Array<Record<string, unknown>> }
+    }
+    instance.dispose()
+    return seeded.snapshot.processes
+  }
+
+  it('keeps the row, because the pid is what Kill needs', async () => {
+    expect(await processes('GPU-1, 18120, [Not Found], [N/A]')).toEqual([
+      { gpuIndex: 0, pid: 18120, name: 'unknown', memMiB: Number.NaN }
+    ])
+  })
+
+  /**
+   * NaN rather than 0: 0 is a claim that the process is using no VRAM. It has
+   * no JSON form, so it reaches the page as null - which every block renders
+   * as an em dash, the same as any other value the module does not have.
+   */
+  it('says the memory is unknown rather than zero', async () => {
+    const [row] = await processes('GPU-1, 18120, [Not Found], [N/A]')
+    expect(Number.isNaN(row['memMiB'])).toBe(true)
+    expect(JSON.parse(JSON.stringify({ memMiB: row['memMiB'] }))).toEqual({ memMiB: null })
+  })
+
+  it('still reads a row it can see in full', async () => {
+    expect(await processes('GPU-1, 123, worker, 64')).toEqual([
+      { gpuIndex: 0, pid: 123, name: 'worker', memMiB: 64 }
+    ])
+  })
+
+  /** Without a usable pid there is no row to key and nothing to act on. */
+  it('drops a row whose pid is not a pid', async () => {
+    expect(await processes('GPU-1, [N/A], [Not Found], [N/A]')).toEqual([])
+  })
+})
