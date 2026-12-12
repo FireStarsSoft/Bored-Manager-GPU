@@ -1,6 +1,6 @@
 # GPU
 
-Everything `nvidia-smi` reports, as charts instead of a table, plus the controls that need root.
+Monitor NVIDIA GPU utilisation, VRAM, temperature and power, with power-limit, persistence and clock controls.
 
 ## Installing
 
@@ -30,13 +30,17 @@ installed. Source, issues and changelog live in
 
 ## What it runs on the target
 
-Since 2.3.0 the metrics are not polled: one persistent stream per machine feeds every tick,
+One persistent GPU metrics stream per connected machine feeds the charts:
 
 ```sh
-nvidia-smi --query-gpu=... --query-compute-apps=... --format=csv,noheader,nounits -lms <interval>
+nvidia-smi --query-gpu=... --format=csv,noheader,nounits -lms <interval-ms>
 ```
 
-so the target pays for one long-lived process instead of a process spawn per tick. If the stream dies repeatedly (an `nvidia-smi` without `-lms`, a driver reset), the module falls back to a per-tick poller running the same queries, and says so in the log.
+Compute processes are queried separately with `--query-compute-apps`. If the
+metrics stream fails three consecutive times, the module logs the failure and
+uses per-tick queries for the rest of that connection. Changing the interval
+restarts the stream; pausing collection, disconnecting or disabling the module
+stops it.
 
 The controls each run one elevated command: `nvidia-smi -pl`, `-pm`, `-lgc`, `-rgc`, and `kill -KILL` for the process table. Without a sudo password they are disabled and the page says so.
 
@@ -53,13 +57,17 @@ Every *interval* seconds the watcher asks whether the machine is busy and puts t
 
 The `docker` trigger only needs the Docker *daemon* on the target, not the Container module in this app.
 
+A failed busy-state probe leaves the caps unchanged. The watcher runs
+independently of the metrics collector's visibility setting.
+
 What to watch is saved per machine (`ctx.hostDataSet`, in `data/module-data/gpu/<host>.json`), so reconnecting, restarting the app or rebooting the server picks it back up. That is deliberate: the cap itself lives on the GPU, so a watcher that forgot its settings would leave whichever cap it happened to set last in place. Nothing is installed or left behind on the target — stop watching and the GPU simply keeps the cap it has.
 
 ## Settings it reads
 
 | Setting | Effect |
 |---|---|
-| Update intervals → **GPU** (fast) | how often the metrics are polled; `paused` stops the poller |
+| Update intervals → **GPU** (fast) | the metrics stream interval, or fallback polling interval; `paused` stops metrics collection |
+| Data collection → **GPU metrics** | `Always (background)` (default), `While page/card is visible` or `Off` for metrics collection; does not stop an enabled auto power cap watcher |
 | Overview → **GPU utilisation**, **GPU power**, **GPU processes** | which widgets are shown |
 | Data & storage | whether the `gpu` history stream is written, and for how long |
 
@@ -70,8 +78,8 @@ What to watch is saved per machine (`ctx.hostDataSet`, in `data/module-data/gpu/
 ## Files
 
 ```
-main/index.ts          activate(): one fast poller + the nvidia-smi actions
-main/service.ts        polling, parsing, controls, the auto power cap watcher
+main/index.ts          activation, collection lifecycle and nvidia-smi actions
+main/service.ts        streaming/fallback polling, parsing, controls, auto cap
 ui/pages/dashboard.json
 ui/pages/power.json    the GPU table and the watcher
 ui/widgets/summary.json
